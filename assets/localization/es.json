@@ -1,0 +1,9 @@
+{
+    "id": "es",
+    "name": "Español",
+    "texts": {
+        "choose_folder": "Elegir una carpeta de música",
+        "add_folder": "Agregar carpetas",
+        "next": "Próximo"
+    }
+}

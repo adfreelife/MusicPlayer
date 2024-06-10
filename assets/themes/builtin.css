@@ -1,0 +1,197 @@
+:root {
+    --font: 'Roboto';
+
+    --primary: #5973ff;
+    --highlight: #fafafa;
+
+    --corners: 5px;
+
+    --text-thin: 100;
+    --text-light: 300;
+    --text-regular: 400;
+    --text-medium: 500;
+    --text-bold: 500;
+    --text-black: 700;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+.italic { font-style: italic; }
+.thin { font-weight: var(--text-thin); }
+.light { font-weight: var(--text-light); }
+.medium { font-weight: var(--text-medium); }
+.bold { font-weight: var(--text-bold); }
+.black { font-weight: var(--text-black); }
+.xsmall { font-size: x-small; }
+.smaller { font-size: x-small; }
+.small { font-size: small; }
+.large { font-size: large; }
+.larger { font-size: larger }
+.xlarge { font-size: x-large; }
+.flex { display: flex; }
+.center {
+    justify-content: center;
+    align-items: center;
+}
+.wcenter { justify-content: center; }
+.hcenter { align-items: center; }
+
+
+body {
+    font-family: var(--font), sans-serif !important;
+    font-weight: var(--text-regular);
+    margin: 0;
+    padding: 0;
+    min-width: 100vw;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+.first_try {
+    height: 100vh;
+    flex-direction: column;
+}
+
+.first_try_box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+    padding: 25px 0;
+    border: 1px solid black;
+    border-radius: var(--corners);
+    width: 80%;
+    height: 80%;
+    max-width: 800px;
+    max-height: 500px;
+}
+
+.first_try_box_list {
+    width: 80%;
+    overflow: auto;
+    height: 100%;
+}
+
+
+.first_try_box > input[type="file"]::file-selector-button {
+    display: inline;
+}
+
+.first_try_next {
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+.button {
+    background-color: var(--highlight);
+    border: 0;
+    border-radius: var(--corners);
+}
+
+
+.button-remove {
+  background: #FF4742;
+  border: 1px solid #FF4742;
+  border-radius: var(--corners);
+  box-shadow: rgba(0, 0, 0, 0.1) 1px 2px 4px;
+  box-sizing: border-box;
+  color: #FFFFFF;
+  cursor: pointer;
+  display: inline-block;
+  font-family: nunito,roboto,proxima-nova,"proxima nova",sans-serif;
+  font-weight: 800;
+  line-height: 12px;
+  outline: 0;
+  padding: 4px 6px;
+  text-align: center;
+  text-rendering: geometricprecision;
+  text-transform: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.button-remove:hover,
+.button-remove:active {
+  background-color: initial;
+  background-position: 0 0;
+  color: #FF4742;
+}
+
+.button-remove:active {
+  opacity: .5;
+}
+.player {
+    bottom: 0;
+    position: fixed;
+    width: 100%;
+    display: grid;
+    grid-template-areas:
+    "info lyrics"
+    "controls controls "
+    "duration duration";
+    padding: 10px;
+
+}
+.info {
+    display: grid;
+    grid-template-columns: min-content;
+    grid-template-areas:
+    "SONG_NAME SONG_NAME"
+    "ARTIST ALBUM";
+    column-gap: 5px;
+}
+
+.ARTIST, .ALBUM {
+    font-size: small;
+}
+
+.controls {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    grid-template-columns: min-content min-content 1fr min-content min-content min-content min-content min-content 1fr min-content min-content;
+    grid-template-areas: "LIKE PLAYLIST_ADD . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP";               
+    gap: 5px;
+}
+
+.PLAY {
+    height: 64px;
+    border: 5px solid var(--primary);
+    border-radius: 50%;
+    padding: 5px;
+}
+.PLAYLIST_ADD {
+    height: 40px;
+}
+.LIKE, .PREV, .NEXT, .VOLUME, .POPUP {
+    height: 32px;
+}
+.SHUFFLE, .REPEAT {
+    height: 24px;
+}
+.duration {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    grid-template-columns: min-content 1fr min-content;
+    grid-template-areas: "CURRENT PROGRESS END";    
+    gap: 10px; 
+}
+.CURRENT, .END {
+    text-wrap: nowrap;
+}
+.PROGRESS {
+    width: 100%;
+}
+
+.lyrics {
+    display: flex;
+    justify-content: flex-end;
+}

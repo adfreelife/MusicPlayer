@@ -1,0 +1,21 @@
+[package]
+name = "_music_player"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+
+dioxus.workspace = true
+dioxus-sdk.workspace = true
+io_handlers.workspace = true
+model.workspace = true
+database.workspace = true
+anyhow.workspace = true
+
+# Debug
+tracing.workspace = true
+dioxus-logger.workspace = true

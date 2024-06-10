@@ -1,0 +1,16 @@
+[package]
+name = "model"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+path = "src/models.rs"
+
+[dependencies]
+
+surrealdb.workspace = true
+serde.workspace = true

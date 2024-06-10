@@ -1,0 +1,64 @@
+[workspace]
+members = [
+    "crates/_music_player",
+    "crates/model",
+    "crates/io_handlers",
+    "crates/database",
+    "crates/music",
+]
+default-members = ["crates/_music_player"]
+resolver = "2"
+
+[workspace.dependencies]
+_music_player = { path = "crates/_music_player" }
+io_handlers = { path = "crates/io_handlers" }
+model = { path = "crates/model" }
+database = { path = "crates/database" }
+music = { path = "crates/music" }
+
+dioxus-sdk = { path = "crates/sdk/sdk", features = ["i18n"] }
+
+anyhow = "1"
+lazy_static = "1.4"
+async_once = "0.2"
+dioxus-desktop = { version = "0.5" }
+dioxus = { features = ["router", "desktop"], git = "https://github.com/DioxusLabs/dioxus.git", rev="ff9ac663a9f28d2381776449275a6a5bb71bda23" }
+symphonia = "0.5"
+rodio = { version = "0.18", default-features = false, features = ["symphonia-all"] }
+home = "0.5.9"
+tokio = { version = "1.37", features = ["full"] }
+surrealdb = { version = "1.5", features = ["kv-rocksdb"] }
+notify = "6.1"
+libp2p = "0.53"
+serde = "1.0"
+lofty = "0.20"
+
+# Debug
+tracing = "0.1.40"
+dioxus-logger = "0.5.0"
+
+[profile.release]
+debug = "limited"
+lto = "thin"
+codegen-units = 1
+
+[profile.release.package]
+_music_player = { codegen-units = 16 }
+
+
+[package]
+name = "playground"
+version = "0.5.2"
+edition = "2021"
+publish = false
+
+[dependencies]
+tokio.workspace = true
+database.workspace = true
+model.workspace = true
+surrealdb.workspace = true
+io_handlers.workspace = true
+
+[[example]]
+name = "db"
+path = "playground/db.rs"
