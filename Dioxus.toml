@@ -8,7 +8,7 @@ name = "Music Player"
 default_platform = "desktop"
 
 # Web `build` & `serve` dist path
-out_dir = "dist"
+out_dir = "target/dist"
 
 # resource (static) file folder
 asset_dir = "assets"
@@ -26,7 +26,7 @@ title = "Music Player"
 
 index_on_404 = true
 
-watch_path = ["src"]
+watch_path = ["src", "assets/themes"]
 
 # include `assets` in web platform
 [web.resource]

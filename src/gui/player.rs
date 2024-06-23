@@ -1,12 +1,7 @@
-use std::{borrow::Borrow, io::Split};
 
 use dioxus::prelude::*;
-use crate::icons;
+use crate::{gui::icons, settings};
 
-const element_str: &str = "info SONG_NAME ARTIST ALBUM\n
-lyrics LYRICS\n
-controls LIKE SHUFFLE PREVIOUS PLAY NEXT REPEAT PLAYLIST_ADD VOLUME POPUP\n
-duration PROGRESS CURRENT END";
 
 #[component]
 fn match_element(element: String) -> Element {
@@ -31,23 +26,12 @@ fn match_element(element: String) -> Element {
     }
 }
 
-fn parse_lines() -> impl Iterator<Item = (&'static str, impl Iterator<Item = &'static str>)> {
-    element_str.lines()
-        .filter_map(|line| {
-            let mut parts = line.trim().split_whitespace();
-            if let Some(key) = parts.next() {
-                Some((key, parts))
-            } else {
-                None
-            }
-        })
-}
 
 pub fn Player() -> Element {
     rsx!{
     div{
         class: "player",
-        for (id, row) in parse_lines(){
+        for (id, row) in settings::get_player(){
             div {
                 class: "{id}",
                 style: "grid-area: {id}",
