@@ -37,8 +37,13 @@
 }
 .wcenter { justify-content: center; }
 .hcenter { align-items: center; }
-
-
+.truncate-start {
+    overflow: scroll;
+    white-space: nowrap;
+}
+.truncate-start::-webkit-scrollbar { 
+    display: none;  /* Safari and Chrome */
+}
 body {
     font-family: var(--font), sans-serif !important;
     font-weight: var(--text-regular);
@@ -52,6 +57,7 @@ body {
 .first_try {
     height: 100vh;
     flex-direction: column;
+    overflow: hidden;
 }
 
 .first_try_box {
@@ -141,15 +147,16 @@ body {
 }
 .info {
     display: grid;
-    grid-template-columns: min-content;
+    grid-template-columns: min-content min-content min-content;
     grid-template-areas:
-    "SONG_NAME SONG_NAME"
-    "ARTIST ALBUM";
+    "SONG_NAME SONG_NAME SONG_NAME"
+    "ARTIST VLINE ALBUM";
     column-gap: 5px;
 }
 
 .ARTIST, .ALBUM {
     font-size: small;
+    white-space: nowrap;
 }
 
 .controls {
@@ -157,7 +164,9 @@ body {
     align-items: center;
     justify-items: center;
     grid-template-columns: min-content min-content 1fr min-content min-content min-content min-content min-content 1fr min-content min-content;
-    grid-template-areas: "LIKE PLAYLIST_ADD . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP";               
+    grid-template-areas: 
+    "LIKE . . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP"
+    "PLAYLIST_ADD . . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP";               
     gap: 5px;
 }
 
@@ -192,6 +201,10 @@ body {
 }
 
 .lyrics {
+    position: absolute;
     display: flex;
-    justify-content: flex-end;
+    width: 100%;
+    height: calc(100% - 100px);
+    justify-content: center;
+    align-items: center;
 }

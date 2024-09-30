@@ -1,15 +1,17 @@
 use dioxus::prelude::*;
-use dioxus_sdk::{i18n::*, translate};
 
-use crate::gui::{player, track_list};
+use crate::{db, gui::{self, gui_elements::use_gui, player, track_list}, settings::use_player};
 
 #[component]
 pub fn Home() -> Element {
+    let mut gui = use_gui();
     
     rsx! {
-        div {
-            class: "lyrics",
-            "LYRICS"
+        if gui.get_bool("LYRICS".to_string()) {
+            div {
+                class: "lyrics",
+                "LYRICS"
+            }
         }
         div {
             class: "playlist",

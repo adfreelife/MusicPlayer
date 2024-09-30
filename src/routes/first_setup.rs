@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use dioxus_sdk::{i18n::*, translate};
 
 use crate::{
-    db::{database as DB, handlers},
+    db::{database as DB, handlers, models::Storage},
     routes::routes::Route,
     gui::change_language::change_language
 };
@@ -13,7 +13,7 @@ pub fn FirstSetup() -> Element {
     let mut paths = use_signal(|| {
         let default = handlers::get_default_path();
         if let Some(path) = default {
-            vec![path]
+            vec![Storage::new(&path)]
         } else {
             Vec::new()
         }
@@ -48,7 +48,11 @@ pub fn FirstSetup() -> Element {
                                 },
 
                              }
-                            "{path}",
+                             if path.is_excluded { "Excluded: " }
+                             span {
+                                class: "truncate-start",
+                                "{path.path}",
+                             }
 
                         }
                     })}
@@ -67,17 +71,29 @@ pub fn FirstSetup() -> Element {
                             onchange: move |evt| {
                                 if let Some(file_engine) = evt.files() {
                                     let folders = file_engine.files();
-                                    paths.extend(folders);
-
+                                    for folder in folders {
+                                        if paths.iter().any(|p| &p.path.to_owned() == &folder) {
+                                            // notify user that they added the same folder
+                                        }else if let Some(index) = paths.iter().position(|p| folder.starts_with(&p.path.to_owned())) {
+                                            paths.insert(index+1, Storage::excluded(&folder));
+                                        } else if paths.iter().any(|p| p.path.starts_with(&folder)) {
+                                            // notify user that they added parent folder
+                                        }else{
+                                            paths.push(Storage::new(&folder));
+                                        }
+                                    }
                         }}}
                     }
                     button {
                         class: "button",
                         onclick: move |_| async move {
-                            for path in paths.iter() {
-                                let _ = DB::add_storage(dbg!(path.to_string())).await;
+                            if paths.len() > 0 {
+                                DB::add_bulk_storage(paths()).await;
+                                DB::import_all().await;
+                                navigator.replace(Route::Home);
+                            } else {
+                                // notify user that no path was added yet
                             }
-                            navigator.replace(Route::Home);
                         },
                         {translate!(i18, "next")}
 
@@ -88,3 +104,6 @@ pub fn FirstSetup() -> Element {
         }
     }
 }
+
+
+

@@ -1,4 +1,7 @@
+
 use dioxus::prelude::*;
+
+use super::gui_elements::{use_gui, IconData, GuiTypes};
 
 const ICON_SRC_ARTIST: &str = "assets/icons/artist.svg";
 const ICON_SRC_LIKE_0: &str = "assets/icons/like_0.svg";
@@ -24,177 +27,120 @@ const ICON_SRC_VOLUME_1: &str = "assets/icons/volume_1.svg";
 const ICON_SRC_VOLUME_2: &str = "assets/icons/volume_2.svg";
 const ICON_SRC_VOLUME_3: &str = "assets/icons/volume_3.svg";
 
-pub fn ICON_ARTIST() -> Element {
-    icon_button (
-        "ARTIST".to_string(),
-        ICON_SRC_ARTIST.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
+macro_rules! icon_button {
+    ($function:ident, $area:expr, $icon_start:expr, $icons:expr) => {
+        pub fn $function() -> Element {
+            let mut gui = use_gui();
 
-pub fn ICON_LIKE() -> Element {  
-    changing_icon_button (
-        "LIKE".to_string(),
-        vec![ICON_SRC_LIKE_0.to_string(), ICON_SRC_LIKE_1.to_string()], 
-        None::<fn(Event<MouseData>)>
-    )
-}
+            gui.add_element(
+                $area.to_string(),
+                use_signal(|| IconData::new($icon_start, $icons)).into(),
+            );
 
-pub fn ICON_LYRICS() -> Element {
-    icon_button (
-        "LYRICS".to_string(),
-        ICON_SRC_LYRICS.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_SING_LYRICS() -> Element {
-    icon_button (
-        "SLYRICS".to_string(),
-        ICON_SRC_LYRICS_SING.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_NEXT() -> Element {
-    icon_button (
-        "NEXT".to_string(),
-        ICON_SRC_NEXT.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_PLAY_PAUSE() -> Element {
-    changing_icon_button(
-        "PLAY".to_string(),
-        vec![ICON_SRC_PLAY.to_string(), ICON_SRC_PAUSE.to_string()], 
-        None::<fn(Event<MouseData>)>
-    )
-}
-pub fn ICON_PLAYLIST_ADD() -> Element {
-    icon_button (
-        "PLAYLIST_ADD".to_string(),
-        ICON_SRC_PLAYLIST_ADD.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-pub fn ICON_PLAYLIST_REMOVE() -> Element {
-    icon_button ( 
-        "PLAYLIST_REMOVE".to_string(),
-        ICON_SRC_PLAYLIST_REMOVE.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_POPUP() -> Element {
-    icon_button (
-        "POPUP".to_string(),
-        ICON_SRC_POPUP.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_PREVIOUS() -> Element {
-    icon_button (
-        "PREV".to_string(),
-        ICON_SRC_PREVIOUS.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_REMOVE() -> Element {
-    icon_button (
-        "REMOVE".to_string(),
-        ICON_SRC_REMOVE.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_REPEAT() -> Element {
-    changing_icon_button(
-        "REPEAT".to_string(),
-        vec![ICON_SRC_REPEAT_0.to_string(), ICON_SRC_REPEAT_1.to_string(), ICON_SRC_REPEAT_2.to_string()], 
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_SEARCH() -> Element {
-    icon_button (
-        "SEARCH".to_string(),
-        ICON_SRC_SEARCH.to_string(),
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_SHUFFLE() -> Element {
-    changing_icon_button(
-        "SHUFFLE".to_string(),
-        vec![ICON_SRC_SHUFFLE_0.to_string(), ICON_SRC_SHUFFLE_1.to_string()], 
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn ICON_VOLUME() -> Element {
-    
-    changing_icon_button(
-        "VOLUME".to_string(),
-        vec![ICON_SRC_VOLUME_0.to_string(), ICON_SRC_VOLUME_1.to_string(), ICON_SRC_VOLUME_2.to_string(), ICON_SRC_VOLUME_3.to_string()], 
-        None::<fn(Event<MouseData>)>
-    )
-}
-
-pub fn icon_button<F>(area: String, icon: String, function: Option<F>) -> Element
-where
-    F: Fn(Event<MouseData>) + 'static,
-{
-    rsx! {
-        img {
-            class: "{area}",
-            style: "grid-area: {area};",
-            src: "{icon}",
-            onclick: move |event| {
-                if let Some(f) = &function {
-                    f(event);
+            rsx! {
+                img {
+                    class: $area,
+                    style: format!("grid-area: {}", $area),
+                    src: gui.get_icon($area.to_string()),
+                    onclick: move |_| async move {
+                        gui.next_icon($area.to_string());
+                        gui.execute_all($area.to_string()).await;
+                    },
                 }
-            },
+            }
         }
-    }
-}
+    };
 
-pub fn changing_icon_button<F>(area: String, icons: Vec<String>, function: Option<F>) -> Element
-where
-    F: Fn(Event<MouseData>) + 'static,
-{
-    let mut icon = use_signal(|| icon_data::new(0, icons));
-    
-    rsx! {
-        img {  
-            class: "{area}",
-            style: "grid-area: {area};",
-            src: "{icon.read().current}",
-            onclick: move |event| {
-                icon.write().next();
-                if let Some(f) = &function {
-                    f(event);
+    // Case for icon_button with a function
+    ($function:ident, $area:expr, $icon:expr) => {
+        pub fn $function() -> Element {
+            let mut gui = use_gui();
+            gui.add_element($area.to_string(), GuiTypes::None);
+
+            rsx! {
+                img {
+                    class: $area,
+                    style: format!("grid-area: {}", $area),
+                    src: $icon,
+                    onclick: move |_| async move {
+                        gui.execute_all($area.to_string()).await;
+                    },
                 }
-            },
+            }
         }
-    }
+    };
 }
 
-struct icon_data {
-    index: usize,
-    current: String,
-    icons: Vec<String>
+macro_rules! icons {
+    ( $( $icon:expr ),+ ) => {
+        vec![ $( $icon.to_string() ),+ ]
+    };
 }
 
-impl icon_data {
-    fn new(default: usize, icons: Vec<String>) -> Self {
-        Self{index: default, current: icons[default].clone(), icons: icons}
-    }
-    
-    fn next(&mut self) {
-        self.index = (self.index+1) % self.icons.len();
-        self.current = self.icons[self.index].clone();
-    }
-}
+icon_button!(ICON_ARTIST, "ARTIST", ICON_SRC_ARTIST);
+
+icon_button!(
+    ICON_LIKE,
+    "LIKE",
+    0,
+    icons!(ICON_SRC_LIKE_0, ICON_SRC_LIKE_1)
+);
+
+icon_button!(
+    ICON_LYRICS, 
+    "ICON_LYRICS",
+    0,
+    icons!(ICON_SRC_LYRICS, ICON_SRC_LYRICS_SING)
+);
+
+
+icon_button!(ICON_NEXT, "NEXT", ICON_SRC_NEXT);
+
+icon_button!(
+    ICON_PLAY_PAUSE,
+    "PLAY",
+    0,
+    icons!(ICON_SRC_PLAY, ICON_SRC_PAUSE)
+);
+
+icon_button!(ICON_PLAYLIST_ADD, "PLAYLIST_ADD", ICON_SRC_PLAYLIST_ADD);
+
+icon_button!(
+    ICON_PLAYLIST_REMOVE,
+    "PLAYLIST_REMOVE",
+    ICON_SRC_PLAYLIST_REMOVE
+);
+
+icon_button!(ICON_POPUP, "POPUP", ICON_SRC_POPUP);
+
+icon_button!(ICON_PREVIOUS, "PREV", ICON_SRC_PREVIOUS);
+
+icon_button!(ICON_REMOVE, "REMOVE", ICON_SRC_REMOVE);
+
+icon_button!(
+    ICON_REPEAT,
+    "REPEAT",
+    0,
+    icons!(ICON_SRC_REPEAT_0, ICON_SRC_REPEAT_1, ICON_SRC_REPEAT_2)
+);
+
+icon_button!(ICON_SEARCH, "SEARCH", ICON_SRC_SEARCH);
+
+icon_button!(
+    ICON_SHUFFLE,
+    "SHUFFLE",
+    0,
+    icons!(ICON_SRC_SHUFFLE_0, ICON_SRC_SHUFFLE_1)
+);
+
+icon_button!(
+    ICON_VOLUME,
+    "VOLUME",
+    0,
+    icons!(
+        ICON_SRC_VOLUME_0,
+        ICON_SRC_VOLUME_1,
+        ICON_SRC_VOLUME_2,
+        ICON_SRC_VOLUME_3
+    )
+);

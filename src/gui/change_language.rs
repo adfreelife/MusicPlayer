@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use dioxus_sdk::{i18n::*, translate};
+use dioxus_sdk::i18n::*;
 
 #[component]
 pub fn change_language() -> Element {
@@ -10,7 +10,10 @@ pub fn change_language() -> Element {
                 i18.set_language(ev.value().parse().unwrap())
             },
             {(i18.language_list().iter()).map(|(id, name)| {
-                rsx! { option { value: id.to_string(), "{name}" }}
+                rsx! { option { 
+                    value: id.to_string(), 
+                    selected: if i18.selected_language.read().eq(id) {"true"} else {"false"} ,
+                    "{name}" }}
             })}
         }
     }

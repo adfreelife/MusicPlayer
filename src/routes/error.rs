@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use dioxus_sdk::{i18n::*, translate};
 
 #[component]
 pub fn SomeError(what: String, err: String) -> Element {

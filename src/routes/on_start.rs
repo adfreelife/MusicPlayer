@@ -1,5 +1,4 @@
 use dioxus::prelude::*;
-use dioxus_sdk::{i18n::*, translate};
 
 use crate::{db::database as DB, gui::loading::loading, routes::routes::Route};
 
@@ -11,10 +10,9 @@ pub fn Loading() -> Element {
         if let Err(err) = DB::init().await {
             navigator.replace(Route::SomeError{ what: "on_start - db init".to_string(), err: err.to_string()});
         }
-        let storage = DB::get_storage().await;
-        match storage {
+        match DB::has_storage_option().await {
             Ok(arr) => {
-                if arr.len() > 0 {
+                if arr {
                     navigator.replace(Route::Home);
                 } else {
                     navigator.replace(Route::FirstSetup);
