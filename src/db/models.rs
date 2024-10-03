@@ -1,7 +1,7 @@
 use std::{borrow::Cow, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
-use surrealdb::sql::{Datetime, Number, Thing};
+use surrealdb::{sql::{Datetime, Id, Number, Thing}, RecordId};
 use lofty::{properties::FileProperties, tag::{Accessor, Tag}};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Record {
@@ -9,10 +9,6 @@ pub struct Record {
     pub id: Thing,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Size {
-    pub count: usize
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Storage {
@@ -44,13 +40,14 @@ impl Storage {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Track_Player {
     pub id: Option<Thing>,
-    pub title: String,
-    pub path: String,
-    pub duration: u128,
+    pub title: Option<String>,
+    pub path: Option<String>,
+    pub duration: Option<u128>,
     pub artist: Option<String>,
     pub album: Option<String>,
     pub artist_id: Option<Thing>,
-    pub album_id: Option<Thing>
+    pub album_id: Option<Thing>,
+    pub liked: bool
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,6 +130,8 @@ pub struct Lyrics {
     pub language: Option<Thing>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+
 pub struct Playlist {
     pub id: Option<Thing>,
     pub name: String,
@@ -140,11 +139,35 @@ pub struct Playlist {
     pub created: Datetime,
 }
 
+impl Playlist {
+    pub fn new(name: String) -> Self {
+        Self {
+            id: None,
+            created: Datetime::default(),
+            name: name,
+            songs: Vec::new()
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct History {
+    pub id: Option<Thing>,
     pub song: Thing,
     pub time: Datetime,
-    pub device: Thing
+    pub device: Option<Thing>
+}
+
+impl History {
+    pub fn new(song: Thing) -> Self {
+
+        Self {
+            id: None,
+            song: song,
+            time: Datetime::default(),
+            device: None
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -161,7 +184,20 @@ pub struct Album {
     pub name: String,
     pub artist: Option<Thing>,
     pub release_date: Option<Datetime>,
-    pub duration: usize, // in seconds
+    pub duration: i64, // in seconds
+}
+
+impl Album {
+    pub fn new(name: String, artist: Option<Thing>, release_date: Option<Datetime>, duration: i64) -> Self {
+        Self {
+            id: None,
+            added: Datetime::default(),
+            name: name,
+            artist: artist,
+            release_date: release_date,
+            duration: duration
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -171,6 +207,18 @@ pub struct Artist {
     pub name: String,
     pub country: Option<String>,
     pub links: Option<Thing>,
+}
+
+impl Artist {
+    pub fn new(name: String, country: Option<String>, links: Option<Thing>) -> Self {
+        Self {
+            id: None,
+            added: Datetime::default(),
+            name: name,
+            country: country,
+            links: links
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]

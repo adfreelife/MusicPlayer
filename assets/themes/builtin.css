@@ -134,24 +134,29 @@ body {
   opacity: .5;
 }
 .player {
-    bottom: 0;
+    background-color: var(--highlight);
+    bottom: 0px;
     position: fixed;
     width: 100%;
     display: grid;
+    grid-template-columns: min-content min-content 1fr min-content;
     grid-template-areas:
-    "info lyrics"
-    "controls controls "
-    "duration duration";
-    padding: 10px;
+    ". . . lyrics"
+    "actions info controls controls "
+    "duration duration duration duration";
+    padding: 5px;
+    column-gap: 5px;
 
 }
 .info {
+    width: 39px;
     display: grid;
-    grid-template-columns: min-content min-content min-content;
+    grid-template-columns: min-content min-content 1fr;
     grid-template-areas:
     "SONG_NAME SONG_NAME SONG_NAME"
     "ARTIST VLINE ALBUM";
     column-gap: 5px;
+    align-items: center;
 }
 
 .ARTIST, .ALBUM {
@@ -159,27 +164,48 @@ body {
     white-space: nowrap;
 }
 
+.actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
 .controls {
     display: grid;
     align-items: center;
     justify-items: center;
-    grid-template-columns: min-content min-content 1fr min-content min-content min-content min-content min-content 1fr min-content min-content;
+    grid-template-columns: 1fr min-content min-content min-content min-content min-content 1fr min-content min-content;
     grid-template-areas: 
-    "LIKE . . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP"
-    "PLAYLIST_ADD . . SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP";               
+    ". SHUFFLE PREV PLAY NEXT REPEAT . VOLUME POPUP";               
     gap: 5px;
 }
 
 .PLAY {
-    height: 64px;
+    height: 55px;
     border: 5px solid var(--primary);
     border-radius: 50%;
     padding: 5px;
 }
-.PLAYLIST_ADD {
-    height: 40px;
+.PLAYLIST {
+    min-width: 100%;
+    border-spacing: 5px;
+    text-align: left;
 }
-.LIKE, .PREV, .NEXT, .VOLUME, .POPUP {
+.PLAYLIST > thead {
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    background: white;
+}
+.PLAYLIST_ADD {
+    height: 27px;
+}
+.LIKE {
+    padding-top: 2px;
+    height: 25px;
+}
+.PREV, .NEXT, .VOLUME, .POPUP {
     height: 32px;
 }
 .SHUFFLE, .REPEAT {
@@ -193,7 +219,7 @@ body {
     grid-template-areas: "CURRENT PROGRESS END";    
     gap: 10px; 
 }
-.CURRENT, .END {
+.CURRENT, .END, .SONG_NAME {
     text-wrap: nowrap;
 }
 .PROGRESS {
@@ -207,4 +233,63 @@ body {
     height: calc(100% - 100px);
     justify-content: center;
     align-items: center;
+}
+
+button:hover {
+    border-radius: 5px;
+    box-shadow: black;
+}
+
+.loader {
+    --d:12px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    color: var(--primary);
+    box-shadow: 
+        calc(1*var(--d))      calc(0*var(--d))     0 0,
+        calc(0.707*var(--d))  calc(0.707*var(--d)) 0 1px,
+        calc(0*var(--d))      calc(1*var(--d))     0 1.5px,
+        calc(-0.707*var(--d)) calc(0.707*var(--d)) 0 2px,
+        calc(-1*var(--d))     calc(0*var(--d))     0 2.5px;
+    animation: l27 1s infinite steps(8);
+  }
+  @keyframes l27 {
+    100% {transform: rotate(1turn)}
+  }
+
+.indexing {
+    width: 40px;
+    height: 40px;
+    position:fixed;
+    top: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.indexing .tooltip {
+    visibility: hidden;
+    background-color: white;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px 6px;
+    text-wrap: nowrap;
+    /* Position the tooltip */
+    position: absolute;
+    z-index: 1;
+    right: 105%;
+  }
+
+.indexing:hover .tooltip {
+    visibility: visible;
+}
+
+.PLAYLIST tr:nth-child(even) {
+    background-color: #f2f2f2;
+}
+
+.PLAYLIST tr:hover {
+    background-color: var(rgba(--highlight, 0.5));
 }

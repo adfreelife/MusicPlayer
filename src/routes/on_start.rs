@@ -2,13 +2,19 @@ use dioxus::prelude::*;
 
 use crate::{db::database as DB, gui::loading::loading, routes::routes::Route};
 
+use super::error::RouteError;
+
 #[component]
 pub fn Loading() -> Element {
     let navigator = use_navigator();
 
+    //Route::SomeError { err: () }
+
     use_future(move || async move {
         if let Err(err) = DB::init().await {
-            navigator.replace(Route::SomeError{ what: "on_start - db init".to_string(), err: err.to_string()});
+            navigator.replace(Route::SomeError{
+                err: ("on_start - db init", err.to_string().as_str()).into()
+            });
         }
         match DB::has_storage_option().await {
             Ok(arr) => {
@@ -19,7 +25,9 @@ pub fn Loading() -> Element {
                 }
             }
             Err(err) => {
-                navigator.replace(Route::SomeError{ what: "on_start - storage".to_string(), err: err.to_string()});
+                navigator.replace(Route::SomeError{ 
+                    err: ("on_start - storage", err.to_string().as_str()).into()
+                });
             }
         }
     });

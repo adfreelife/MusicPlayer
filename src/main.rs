@@ -29,8 +29,7 @@ fn app() -> Element {
         )
     });
 
-    context_init!(settings, db, gui);
-    settings::init();
+    context_init!(settings, gui, db);
 
     #[cfg(debug_assertions)]
     debug_menu();

@@ -4,6 +4,12 @@
     "texts": {
         "choose_folder": "Choose a music folder",
         "add_folder": "Add folders",
-        "next": "Next"
+        "next": "Next",
+        "artist": "Artist",
+        "title": "Title",
+        "album": "Album",
+        "RELEASE_YEAR": "Release Year",
+        "GENRE": "Genre",
+        "DURATION": "Duration"
     }
 }

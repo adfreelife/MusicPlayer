@@ -8,7 +8,8 @@ use lofty::{
     probe::Probe,
     tag::{Accessor, Tag},
 };
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
+use rand::{seq::SliceRandom, thread_rng, Rng};
 
 use std::{
     fs::File,
@@ -17,7 +18,7 @@ use std::{
     path::PathBuf,
 };
 use surrealdb::{
-    engine::local::Db, error::Api, sql::{self, Datetime, Thing, Value}, Error, Response, Surreal
+    engine::local::Db, error::Api, sql::{self, Datetime, Id, Thing, Value}, Error, RecordId, Response, Surreal
 };
 use tokio::{
     fs,
@@ -27,13 +28,61 @@ use tokio::{
 #[cfg(not(debug_assertions))]
 use surrealdb::engine::local::SurrealKV;
 
+
 #[cfg(debug_assertions)]
 use surrealdb::engine::local::Mem;
 
-use super::models::{Album, Artist, Record, Size, Storage, Track, Track_Player};
+use crate::db::models::Playlist;
 
-static DB: Lazy<Surreal<Db>> = Lazy::new(Surreal::init);
+use super::models::{Album, Artist, History, Record, Storage, Track, Track_Player};
 
+
+//static DB: LazyLock<Surreal<Any>> = LazyLock::new(Surreal::init);
+
+static DB: LazyLock<Surreal<Db>> = LazyLock::new(Surreal::init);
+
+
+pub async fn init() -> Result<(), Error> {
+
+    #[cfg(not(debug_assertions))]
+    DB.connect::<SurrealKV>(get_default_path()).await?;
+    #[cfg(debug_assertions)]
+    DB.connect::<Mem>(()).await?;
+
+    DB.use_ns("local").use_db("music").await?;
+
+    let id = RecordId::from(("playlist", "LIKED"));
+    let record: Option<Record> = DB.select(id.clone()).await?;
+    if record.is_none() {
+        let _: Option<Record> = DB.create(id).content(Playlist::new("LIKED".to_owned())).await?;
+    }
+
+    dbg!("Connected to db");
+
+    Ok(())
+}
+
+pub async fn export() {
+    let mut db_path = std::env::current_exe().unwrap();
+    db_path.pop();
+    db_path.push("export.sql");
+    let _ = DB.export(db_path).await;
+}
+
+pub fn get_default_path() -> PathBuf {
+    let mut db_path = std::env::current_exe().unwrap();
+    db_path.pop();
+    db_path.push("db");
+    db_path
+}
+
+pub async fn has_storage_option() -> Result<bool, Error> {
+    let data: Vec<Storage> = DB.select("storage").await?;
+    if data.len() == 0 {
+        return Ok(false);
+    }
+    Ok(true)
+}
 
 pub struct Dilema {
     id: Thing,
@@ -106,62 +155,88 @@ impl UseBgTasks {
 }
 
 pub async fn get_track(id: Thing) -> Result<Option<Track_Player>, Error> {
-    let track: Option<Track_Player> = DB.query(r#"SELECT duration, title, album as album_id, artist as artist_id, album.name as album, artist.name as artist, string::concat(storage.path, "\\", relative_path, "\\",  filename) as path FROM type::thing($id)"#)
-                            .bind(("id",id)).await?.take(0)?;
+    let liked: RecordId = RecordId::from(("playlist", "LIKED"));
+    let track: Option<Track_Player> = DB.query(r#"SELECT id, id IN type::thing($playlist).songs AS liked, duration, title, album as album_id, artist as artist_id, album.name as album, artist.name as artist, string::concat(storage.path, "\\", relative_path, "\\",  filename) as path FROM type::thing($id)"#)
+                            .bind(("id",id)).bind(("playlist", liked)).await?.take(0)?;
     Ok(track)
 }
 
-pub async fn get_track_random(playlist: Option<Thing>) -> Result<Thing,Error>{
-    let record: Option<Record> = match dbg!(playlist) {
-        //Some(playlist_id) => DB.query("SELECT id FROM type::thing($id) ORDER BY rand() LIMIT 1").bind(("id", playlist_id)).await?.take("id"),
-        _ => DB.query("SELECT id FROM type::table($table) ORDER BY rand() LIMIT 1").bind(("table", "tracks")).await?.take(0)?,
-    };
-    match record {
-        Some(record_id) => Ok(record_id.id),
-        None => Err(Error::Api(Api::Query("Error".to_owned()))),
-    }
-}
+pub async fn get_track_random(playlist: Option<Thing>) -> Result<Option<Thing>,Error>{
 
-pub async fn get_tracks_random(amount: usize, playlist: Option<Thing>) -> Result<Vec<Thing>,Error>{
+
+
+    //let record = DB.query(r#"SELECT id FROM type::table($table) START $start LIMIT 1"#).bind(("start", )).bind(("table", "tracks")).await?.take("id")?;
+    
     match dbg!(playlist) {
-        //Some(playlist_id) => DB.query("SELECT id FROM type::thing($id) ORDER BY rand() LIMIT $limit").bind(("id", playlist_id)).bind(("limit", amount)).await?.take("id"),
-        _ => DB.query("SELECT id FROM type::table($table) ORDER BY rand() LIMIT $limit").bind(("table", "tracks")).bind(("limit", amount)).await?.take("id"),
+        Some(playlist_id) => {
+            let tracks: Vec<Thing> = DB.query("SELECT tracks FROM type::thing($id)").bind(("id", playlist_id)).await?.take("tracks")?;
+            let mut rng = thread_rng();
+            Ok(tracks.choose(&mut rng).or(None).cloned())
+        },
+        _ => {
+
+            let mut rng = rand::thread_rng();
+            match dbg!(get_track_count().await) {
+                Ok(amount) => {
+                    let random_index: usize = rng.gen_range(0..amount).try_into().unwrap_or(0);
+                    let id: Option<Thing> = DB.query("SELECT id FROM type::table($table) START $offset LIMIT 1").bind(("table", "tracks")).bind(("offset", dbg!(random_index))).await?.take("id")?;
+                    Ok(id)
+                },
+                Err(err) =>  Err(err),
+            }
+            
+        }
     }
 }
 
-pub async fn init() -> Result<(), Error> {
-    #[cfg(not(debug_assertions))]
-    DB.connect::<SurrealKV>(get_default_path()).await?;
-    #[cfg(debug_assertions)]
-    DB.connect::<Mem>(()).await?;
-
-    DB.use_ns("local").use_db("music").await?;
-
-    dbg!("Connected to db");
-
+pub async fn add_history(song: Thing) -> Result<(), Error> {
+    let id = RecordId::from(("history", Id::ulid().to_string()));
+    let _: Option<Record> = DB.create(id).content(History::new(song)).await?;
     Ok(())
 }
 
-pub async fn export() {
-    let mut db_path = std::env::current_exe().unwrap();
-    db_path.pop();
-    db_path.push("export.sql");
-    let _ = DB.export(db_path).await;
+
+pub async fn get_history_offset(offset: usize) -> Result<Option<Thing>, Error> {
+    let res: Option<Thing> = DB.query("SELECT song FROM type::table($table) LIMIT 1 START $offset").bind(("table", "history")).bind(("offset", offset) ).await?.take("song")?;
+    Ok(res)
 }
 
-pub fn get_default_path() -> PathBuf {
-    let mut db_path = std::env::current_exe().unwrap();
-    db_path.pop();
-    db_path.push("db");
-    db_path
+pub async fn new_playlist(name: String) -> Result<(), Error> {
+    let _: Option<Record> = DB.create("playlist").content(Playlist::new(name)).await?;
+    Ok(())
 }
 
-pub async fn has_storage_option() -> Result<bool, Error> {
-    let data: Vec<Storage> = DB.select("storage").await?;
-    if data.len() == 0 {
-        return Ok(false);
+pub async fn in_liked(song: Thing) -> Result<bool, Error> {
+    let id: RecordId = RecordId::from(("playlist", "LIKED"));
+    let query: Option<bool> = DB.query("SELECT type::thing($song) IN songs AS liked FROM type:thing($playlist)").bind(("playlist", id)).bind(("song", song)).await?.take("liked")?;
+
+    if let Some(output) = query {
+        Ok(output)
+    }else {
+        Ok(false)
     }
-    Ok(true)
+}
+
+pub async fn add_to_liked(song: Thing) -> Result<(), Error> {
+    let id: RecordId = RecordId::from(("playlist", "LIKED"));
+    let _: Option<Record> = DB.query("UPDATE type::thing($playlist) SET songs += type::thing($song) WHERE type::thing($song) NOT IN songs").bind(("playlist", id)).bind(("song", song)).await?.take(0)?;
+    Ok(())
+} 
+
+pub async fn remove_from_liked(song: Thing) -> Result<(), Error> {
+    let id: RecordId = RecordId::from(("playlist", "LIKED"));
+    let _: Option<Record> = DB.query("UPDATE type::thing($playlist) SET songs -= type::thing($song)").bind(("playlist", id)).bind(("song", song)).await?.take(0)?;
+    Ok(())
+}
+
+pub async fn add_to_playlist(playlist: Thing, song: Thing) -> Result<(), Error> {
+    let _: Option<Record> = DB.query("UPDATE type::thing($playlist) SET songs += type::thing($song) WHERE type::thing($song) NOT IN songs").bind(("playlist", playlist)).bind(("song", song)).await?.take(0)?;
+    Ok(())
+}
+
+pub async fn remove_from_playlist(playlist: Thing, song: Thing) -> Result<(), Error> {
+    let _: Option<Record> = DB.query("UPDATE type::thing($playlist) SET songs -= type::thing($song)").bind(("playlist", playlist)).bind(("song", song)).await?.take(0)?;
+    Ok(())
 }
 
 pub async fn get_storage_active_list() -> Result<Vec<Storage>, Error> {
@@ -175,15 +250,17 @@ pub async fn get_storage_exclude_list() -> Result<Vec<Storage>, Error> {
     Ok(res)
 }
 
-pub async fn count_tracks() -> Result<usize, Error> {
-    let res: Option<usize> = DB.query("count(SELECT * from type::table($table))").bind(
-                          ("table", "tracks")).await?.take(0)?;
-    Ok(res.unwrap_or(0))
-}
-
 pub async fn get_tracks(offset: usize, limit: usize) -> Result<Vec<Track>, Error> {
     let res = DB.query("SELECT * FROM type::table($table) LIMIT $limit START $offset").bind(
                           ("table", "tracks")).bind(("limit", limit)).bind(("offset", offset)).await?.take(0)?;
+    Ok(res)
+}
+
+pub async fn get_tracks_player(offset: i64, limit: i64) -> Result<Vec<Track_Player>, Error> {
+    let id: RecordId = RecordId::from(("playlist", "LIKED"));
+
+    let res = DB.query(r#"SELECT id, id IN type::thing($playlist).songs AS liked, duration, title, album as album_id, artist as artist_id, album.name as album, artist.name as artist, string::concat(storage.path, "\\", relative_path, "\\",  filename) as path FROM type::table($table) LIMIT $limit START $offset"#).bind(
+                          ("table", "tracks")).bind(("playlist", id)).bind(("limit", limit)).bind(("offset", offset)).await?.take(0)?;
     Ok(res)
 }
 
@@ -343,14 +420,12 @@ pub async fn add_album(album: Album) -> Result<Record, Error> {
     }
 }
 
-pub async fn get_all_tracks() -> Result<usize, Error> {
-    let result: Vec<Size> = DB.query("SELECT count() FROM type::table($table) GROUP ALL").bind(
+pub async fn get_track_count() -> Result<i64, Error> {
+    let result: Option<i64> = DB.query("count(SELECT * FROM type::table($table))").bind(
                             ("table", "tracks")).await?.take(0)?;
 
-    Ok(match result.get(0) {
-        Some(value) => value.count,
-        None => 0,
-    })
+    
+    Ok(result.unwrap_or(0))
 }
 
 async fn index_music_metadata(dir_id: Thing, dir_path: String, excluded: Vec<PathBuf>) {
@@ -397,13 +472,7 @@ async fn index_music_metadata(dir_id: Thing, dir_path: String, excluded: Vec<Pat
                     Some(tags) => {
                         let artist_id: Option<Thing> = match tags.artist() {
                             Some(artist_name) => {
-                                match add_artist(Artist {
-                                    id: None,
-                                    added: Datetime::default(),
-                                    name: artist_name.into_owned(),
-                                    country: None,
-                                    links: None,
-                                }).await {
+                                match add_artist(Artist::new(artist_name.into_owned(), None, None)).await {
                                     Ok(record) => Some(record.id),
                                     Err(_) => None,
                                 }
@@ -413,15 +482,7 @@ async fn index_music_metadata(dir_id: Thing, dir_path: String, excluded: Vec<Pat
                         };
                         let album_id: Option<Thing> = match tags.album() {
                             Some(album_name) => {
-                                match add_album(Album {
-                                    id: None,
-                                    added: Datetime::default(),
-                                    name: album_name.into_owned(),
-                                    artist: None,
-                                    release_date: None,
-                                    duration: 0,
-                                })
-                                .await {
+                                match add_album(Album::new(album_name.into_owned(),None, None, 0)).await {
                                     Ok(record) => Some(record.id),
                                     Err(_) => None,
                                 }

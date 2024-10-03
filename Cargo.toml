@@ -20,14 +20,14 @@ dioxus-blitz = { git = "https://github.com/DioxusLabs/blitz", branch = "main", o
 
 dioxus = { version = "0.5", features = ["router", "desktop"] }
 dioxus-desktop = { version = "0.5" }
-dioxus-sdk = { version = "0.5", features = ["i18n"] }
+dioxus-sdk = { version = "0.5", features = ["i18n", "window_size"] }
 lofty = "0.20"
 symphonia = "0.5"
 rodio = { version = "0.18", default-features = false, features = ["symphonia-all"] }
+rand = "0.8"
 
 home = "0.5.9"
 tokio = { version = "1.37", features = ["full"] }
-once_cell = "1.19.0"
 surrealdb = { version = "2.0", default-features = false, features = ["kv-surrealkv", "kv-mem"] }
 notify = "6.1"
 libp2p = "0.53"

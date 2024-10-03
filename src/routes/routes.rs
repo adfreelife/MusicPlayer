@@ -9,6 +9,8 @@ use crate::routes::{
     settings::Settings,
 };
 
+use super::error::RouteError;
+
 #[derive(Routable, PartialEq, Clone, Debug)]
 pub enum Route {
     #[route("/firstTime")]
@@ -16,7 +18,7 @@ pub enum Route {
     #[route("/home")]
     Home,
     #[route("/error")]
-    SomeError { what: String, err: String },
+    SomeError { err: RouteError },
     #[route["/"]] 
     Loading,
     #[route("/settings")]
